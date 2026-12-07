@@ -169,4 +169,25 @@
       ];
     };
   };
+  antigravity = {
+    guestModule = ./guests/antigravity.nix;
+    defaults = {
+      mem = 4096;
+      vcpu = 2;
+      # agy has no state-relocation variable: it always uses ~/.gemini, so
+      # there is no configEnvVar and the state dir is mounted right there.
+      configDirName = ".gemini";
+      # Google publishes no list; these are the hosts agy contacts for the
+      # Google OAuth login. The "Google Cloud project" login needs
+      # account-specific endpoints via --allow-domain.
+      allowedDomains = [
+        "oauth2.googleapis.com" # OAuth token exchange and refresh
+        "www.googleapis.com" # account info, fetched at login
+        # model backends; agy picks between them by server-side rollout
+        "daily-cloudcode-pa.googleapis.com"
+        "cloudcode-pa.googleapis.com"
+        "aicode.googleapis.com"
+      ];
+    };
+  };
 }

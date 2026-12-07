@@ -1,4 +1,4 @@
-{ pkgs, nixpkgs, nixpkgs-rolling, claude-code, codex-cli, copilot-cli, opencode, omp, autolith ? null, pi-coding-agent ? null, shell }:
+{ pkgs, nixpkgs, nixpkgs-rolling, claude-code, codex-cli, copilot-cli, opencode, omp, antigravity-cli, autolith ? null, pi-coding-agent ? null, shell }:
 
 let
   mkSmokeTest = { name, guestModule, toolBinary }:
@@ -7,7 +7,7 @@ let
 
       nodes.machine = { lib, ... }: {
         imports = [ guestModule ];
-        _module.args = { inherit nixpkgs nixpkgs-rolling claude-code codex-cli copilot-cli opencode omp autolith pi-coding-agent; };
+        _module.args = { inherit nixpkgs nixpkgs-rolling claude-code codex-cli copilot-cli opencode omp antigravity-cli autolith pi-coding-agent; };
         # Override 9p filesystem entries from common.nix - the test framework
         # provides its own root and /nix/store via virtualisation options.
         fileSystems."/.nix-lower/store" = lib.mkForce {
@@ -258,6 +258,12 @@ in
     name = "omp";
     guestModule = ../guests/omp.nix;
     toolBinary = pkgs.lib.getExe omp;
+  };
+
+  antigravity-smoke = mkSmokeTest {
+    name = "antigravity";
+    guestModule = ../guests/antigravity.nix;
+    toolBinary = pkgs.lib.getExe antigravity-cli;
   };
 
   net-filter-smoke = netFilterTest;

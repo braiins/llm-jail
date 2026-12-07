@@ -13,6 +13,7 @@ Supported tools:
 | [Autolith](https://github.com/luciusmagn/autolith) (x86_64 only) | `llm-jail-autolith` | `--permissions full` |
 | [Pi](https://pi.dev) | `llm-jail-pi` | - |
 | [oh-my-pi](https://omp.sh/) | `llm-jail-omp` | - |
+| [Antigravity CLI](https://antigravity.google/) | `llm-jail-antigravity` | `--dangerously-skip-permissions` |
 | Interactive shell (debugging) | `llm-jail-shell` | - |
 
 ## Requirements
@@ -47,6 +48,9 @@ nix run github:braiins/llm-jail#pi
 # Run oh-my-pi
 nix run github:braiins/llm-jail#omp
 
+# Run Google Antigravity CLI
+nix run github:braiins/llm-jail#antigravity
+
 # Authenticate Autolith, then run it (x86_64 Linux only)
 nix run github:braiins/llm-jail#autolith -- -- --auth
 nix run github:braiins/llm-jail#autolith
@@ -63,9 +67,9 @@ nix run github:braiins/llm-jail#claude -- -- -p "Refactor the auth module" --max
 
 ## First run & authentication
 
-Each tool keeps its state in a jail-private directory on the host - `~/.config/llm-jail/<tool>/<profile>` (profile `default` unless `--profile` is given) - mounted read-write into the guest and selected via the tool's native relocation variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, Autolith's XDG roots plus `CODEX_HOME`/`GROK_HOME`, `XDG_DATA_HOME` for opencode, or `PI_CODING_AGENT_DIR` for Pi). Your real `~/.claude`, `~/.codex`, `~/.copilot`, `~/.local/share/opencode`, and `~/.pi` are never mounted or read.
+Each tool keeps its state in a jail-private directory on the host - `~/.config/llm-jail/<tool>/<profile>` (profile `default` unless `--profile` is given) - mounted read-write into the guest and selected via the tool's native relocation variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, Autolith's XDG roots plus `CODEX_HOME`/`GROK_HOME`, `XDG_DATA_HOME` for opencode, or `PI_CODING_AGENT_DIR` for Pi). Antigravity has no such variable, so its state directory is mounted at the guest's `~/.gemini`. Your real `~/.claude`, `~/.codex`, `~/.copilot`, `~/.local/share/opencode`, `~/.pi`, and `~/.gemini` are never mounted or read.
 
-On first run the directory is empty, so the tool walks you through its normal login flow in the terminal (the OAuth paste-a-URL flow works as-is). Credentials, settings, and session history then persist across runs. Copilot on headless Linux will ask to store its token in plaintext inside the config dir - that's expected, there is no keychain in the guest. opencode doesn't prompt by itself - log in once with `nix run .#opencode -- -- auth login`. Authenticate Autolith explicitly with `nix run .#autolith -- -- --auth`; its first launch also builds pinned recovery and active Lisp images offline in the private state directory. Pi has no explicit login command - launch it once with `nix run .#pi` and use its built-in `/login` flow; credentials persist in the jail-private state directory.
+On first run the directory is empty, so the tool walks you through its normal login flow in the terminal (the OAuth paste-a-URL flow works as-is). Credentials, settings, and session history then persist across runs. Copilot on headless Linux will ask to store its token in plaintext inside the config dir - that's expected, there is no keychain in the guest. opencode doesn't prompt by itself - log in once with `nix run .#opencode -- -- auth login`. Authenticate Autolith explicitly with `nix run .#autolith -- -- --auth`; its first launch also builds pinned recovery and active Lisp images offline in the private state directory. Pi has no explicit login command - launch it once with `nix run .#pi` and use its built-in `/login` flow; credentials persist in the jail-private state directory. For Antigravity pick "Google OAuth", open the printed URL in your host browser and paste the code back; the "Google Cloud project" login talks to additional endpoints that need `--allow-domain` (`--allow-domain googleapis.com` covers them all).
 
 Work for multiple clients by giving each its own profile, each with its own one-time login:
 
@@ -79,7 +83,7 @@ nix run .#claude -- --profile client2
 ## Usage
 
 ```
-llm-jail-{claude,codex,copilot,opencode,autolith,pi,shell} [options] [-- tool-args...]
+llm-jail-{claude,codex,copilot,opencode,autolith,pi,omp,antigravity,shell} [options] [-- tool-args...]
 ```
 
 ### Options
@@ -220,7 +224,7 @@ The shell tool honors `$SHELL` (resolved through symlinks so the `/nix/store` pa
 **Filesystem.** The guest boots on a tmpfs root (or a throwaway ext4 disk with `--disk`). Only explicitly mounted directories are visible:
 
 - The current working directory -> `/workspace` (read-write)
-- The jail-private tool state dir `~/.config/llm-jail/<tool>/<profile>` -> `/home/user/.claude`, `.codex`, `.copilot`, `.opencode`, `.autolith`, `.pi`, or `.shell` (read-write; Autolith uses its XDG roots plus `CODEX_HOME`/`GROK_HOME`; the other tools use `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `XDG_DATA_HOME`, `PI_CODING_AGENT_DIR`, or `ZDOTDIR`)
+- The jail-private tool state dir `~/.config/llm-jail/<tool>/<profile>` -> `/home/user/.claude`, `.codex`, `.copilot`, `.opencode`, `.autolith`, `.pi`, `.gemini`, or `.shell` (read-write; Antigravity always uses `~/.gemini`; Autolith uses its XDG roots plus `CODEX_HOME`/`GROK_HOME`; the other tools use `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `XDG_DATA_HOME`, `PI_CODING_AGENT_DIR`, or `ZDOTDIR`)
 - `~/.gitconfig` is copied in (9p/virtiofs cannot mount single files)
 - Host system and user packages -> `/host-sw`, `/host-user-sw` (read-only, NixOS hosts only)
 - Any directories added via `--mount` / `--ro-mount`
@@ -258,16 +262,19 @@ Default allowed domains per tool:
 | Autolith | `auth.openai.com`, `chatgpt.com` |
 | Pi | `pi.dev`, `api.anthropic.com`, `api.openai.com`, `auth.openai.com`, `chatgpt.com`, `generativelanguage.googleapis.com`, `github.com`, `api.github.com`, `openrouter.ai`, `api.deepseek.com`, `api.mistral.ai`, `api.x.ai`, `api.groq.com`, `api.cerebras.ai` |
 | oh-my-pi | `api.anthropic.com`, `api.openai.com`, `auth.openai.com`, `chatgpt.com`, `generativelanguage.googleapis.com`, `github.com`, `api.github.com`, `openrouter.ai`, `api.deepseek.com`, `api.mistral.ai`, `api.x.ai`, `api.groq.com`, `api.cerebras.ai` |
+| Antigravity | `oauth2.googleapis.com`, `www.googleapis.com`, `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com`, `aicode.googleapis.com` |
 | + `docker` build arg | `docker.io`, `production.cloudfront.docker.com`, `production.cloudflare.docker.com`, `docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com` |
 
 
 > [!NOTE]
 > Outbound HTTP/HTTPS is restricted to IPs that the guest's dnsmasq resolved through a whitelisted domain - every successful lookup populates an nftables set (`allowed_ips`), and the firewall only accepts packets whose destination is in that set. Connections to hardcoded IPs that bypass DNS hit the default drop. IPv6 outbound traffic is dropped outright (no IPv6 rules). This is robust against accidental or prompt-injected exfiltration as long as the whitelisted domains themselves aren't bidirectional data channels - see the dangerous-mode warning below.
+>
+> Google's API hosts share front-end IPs, so whitelisting any `*.googleapis.com` host (Antigravity, opencode, Pi and oh-my-pi do by default) effectively makes the others, including Cloud Storage, reachable to an agent that deliberately connects to an allowed IP under another hostname.
 
 ## Dangerous mode
 
 > [!CAUTION]
-> **Dangerous mode skips the tool's built-in permission prompts** (`--dangerously-skip-permissions` for Claude, `--dangerously-bypass-approvals-and-sandbox` for Codex, `--yolo` for Copilot, `--auto` for opencode). Pi has no dangerous mode flag; project trust is set to `trusted` in the jail-private config so the tool does not prompt. The agent can execute arbitrary commands, write to any mounted directory, and make network requests without asking.
+> **Dangerous mode skips the tool's built-in permission prompts** (`--dangerously-skip-permissions` for Claude and Antigravity, `--dangerously-bypass-approvals-and-sandbox` for Codex, `--yolo` for Copilot, `--auto` for opencode). Pi has no dangerous mode flag; project trust is set to `trusted` in the jail-private config so the tool does not prompt. The agent can execute arbitrary commands, write to any mounted directory, and make network requests without asking.
 >
 > Network filtering remains active in dangerous mode - the agent can only reach whitelisted domains. To grant unrestricted network access, use `--no-net-filter` (this is independent of `--dangerous`).
 >
@@ -311,7 +318,7 @@ No persistent disk images are involved. The guest kernel and initrd are built by
 
 ## Overriding tool packages
 
-Each runner is built with `lib.makeOverridable`, so the underlying tool package (`claude-code`, `codex-cli`, `copilot-cli`, `opencode`, `autolith`, or `pi-coding-agent`) can be swapped without forking the flake:
+Each runner is built with `lib.makeOverridable`, so the underlying tool package (`claude-code`, `codex-cli`, `copilot-cli`, `opencode`, `autolith`, `pi-coding-agent`, `omp`, or `antigravity-cli`) can be swapped without forking the flake:
 
 ```nix
 # flake.nix (consumer)

@@ -278,8 +278,10 @@ pkgs.writeShellApplication {
 
       echo "HOME=/home/user"
       echo "LLMJAIL_DANGEROUS=$DANGEROUS"
-      # Relocate the tool's state into the jail-private state mount
-      echo "${toolDefaults.configEnvVar}=/home/user/${toolDefaults.configDirName}"
+      # Relocate the tool's state into the jail-private state mount (tools
+      # with a fixed state path have no configEnvVar and are mounted over it)
+      ${lib.optionalString (toolDefaults ? configEnvVar)
+        ''echo "${toolDefaults.configEnvVar}=/home/user/${toolDefaults.configDirName}"''}
       echo "WORKSPACE_DIR=\"$WORKSPACE_DIR\""
     } > "$ENV_FILE"
 
