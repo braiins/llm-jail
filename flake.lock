@@ -7,11 +7,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797674101,
-        "narHash": "sha256-W2KWvXv6yBWp6FbPlXSJ+gB2K/El25lCQOZ+UTyVtf8=",
+        "lastModified": 1797714183,
+        "narHash": "sha256-QvSmolB02QvAaZtSJ4BqrCP7KZuFX6JWVM76ADobdS0=",
         "owner": "luciusmagn",
         "repo": "autolith",
-        "rev": "667293b5ada03c76b129fe86783b61feacb932a0",
+        "rev": "9e4f077a85fe11f3722f29db524b55e60dc1cab1",
         "type": "github"
       },
       "original": {
@@ -197,11 +197,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1797673239,
-        "narHash": "sha256-NWKFV0ZldL28sVD3VtExf3woUAgvxLBnt3+BWFI80ZQ=",
+        "lastModified": 1797765218,
+        "narHash": "sha256-8PgsEoiLdIy7XZ0ET8WMVpYt9OR8FIYdNXTB9omg9kY=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "2e706c66d91674e7c2fb5de9dcfa934e5549c054",
+        "rev": "413e23fe4d8be2d4316dfb80a2049beefc77c26a",
         "type": "github"
       },
       "original": {
@@ -276,11 +276,11 @@
     },
     "nixpkgs_4": {
       "locked": {
-        "lastModified": 1796459985,
-        "narHash": "sha256-AZFmkgxVzf8pAhn1IBXYyU2NJbHI5o0zg+6ptEIfHbA=",
+        "lastModified": 1797493581,
+        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "81aaf405385a4a2b475fa9983647adf5e057f87b",
+        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
         "type": "github"
       },
       "original": {
